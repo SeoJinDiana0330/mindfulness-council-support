@@ -1,7 +1,7 @@
 const APPS_SCRIPT_URL = "https://script.google.com/macros/s/AKfycbw8CHB5FQXpioU4uogsMkGiJErYd8_-smJarXISShh9BhusGWJ75eLhQiigiW-ptBy8vQ/exec";
 const ALLOWED_METHODS = new Set([
   "getAppConfig", "confirmApplicant", "submitClaim", "getMyClaims",
-  "getPublicPaidClaims", "listAllClaims", "markPaid", "submitDeposit",
+  "getPublicPaidClaims", "listAllClaims", "markPaid", "getReceiptData", "deleteClaim", "submitDeposit",
   "listDeposits", "deleteDeposit"
 ]);
 
@@ -59,3 +59,4 @@ function jsonResponse(data, status, request) {
     headers: { ...corsHeaders(request), "Content-Type": "application/json; charset=utf-8" }
   });
 }
+
