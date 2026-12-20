@@ -1,4 +1,4 @@
-const APPS_SCRIPT_URL = "https://script.google.com/macros/s/AKfycby7NZWB_SP0whWeh5TXI0Wj3qrOelle8uXKsTbzy7PlS72H3oL5t_WxPEZiDFZNie9WtQ/exec";
+const APPS_SCRIPT_URL = "https://script.google.com/macros/s/AKfycbzUhDoSaEASlMMtJJXpd1j_BEdUntYj8kR4zu36fT1JxQpB4JH0uEq0u3jIbCs-qfnsqw/exec";
 const ALLOWED_METHODS = new Set([
   "getAppConfig", "confirmApplicant", "submitClaim", "getMyClaims",
   "getPublicPaidClaims", "listAllClaims", "markPaid", "getReceiptData", "deleteClaim", "submitDeposit",
