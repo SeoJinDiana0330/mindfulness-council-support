@@ -61,7 +61,7 @@
     let depositCategories = ['경기 동남부 지원금','경기 북부 지원금','보시금','서울 강동 지원금','서울 강북 지원금','서울 강서 지원금','이자','인천 지원금','캐시백','기타'];
     let previewDeposits = [];
     const API_URL='https://script.google.com/macros/s/AKfycbw8CHB5FQXpioU4uogsMkGiJErYd8_-smJarXISShh9BhusGWJ75eLhQiigiW-ptBy8vQ/exec';
-    function remoteGas(name,args){return new Promise((resolve,reject)=>{const id=crypto.randomUUID(),frame=document.createElement('iframe'),form=document.createElement('form'),field=document.createElement('input');frame.name='api-'+id;frame.hidden=true;form.method='POST';form.action=API_URL;form.target=frame.name;form.enctype='text/plain';field.type='hidden';field.name='payload';field.value=JSON.stringify({id,method:name,args});form.appendChild(field);const timer=setTimeout(()=>finish(new Error('서버 응답이 지연되고 있어요. 잠시 후 다시 시도해 주세요.')),120000);function finish(error,result){clearTimeout(timer);window.removeEventListener('message',onMessage);form.remove();frame.remove();if(error)reject(error);else resolve(result)}function onMessage(event){if(event.source!==frame.contentWindow||event.data?.id!==id)return;if(event.data.ok)finish(null,event.data.result);else finish(new Error(event.data.error||'요청을 처리하지 못했습니다.'))}window.addEventListener('message',onMessage);document.body.appendChild(frame);document.body.appendChild(form);form.submit()})}
+    function remoteGas(name,args){return new Promise((resolve,reject)=>{const id=crypto.randomUUID(),frame=document.createElement('iframe'),form=document.createElement('form'),field=document.createElement('input');frame.name='api-'+id;frame.hidden=true;form.method='POST';form.action=API_URL;form.target=frame.name;form.enctype='text/plain';field.type='hidden';field.name='payload';field.value=JSON.stringify({id,method:name,args});form.appendChild(field);const timer=setTimeout(()=>finish(new Error('서버 응답이 지연되고 있어요. 잠시 후 다시 시도해 주세요.')),120000);function finish(error,result){clearTimeout(timer);window.removeEventListener('message',onMessage);form.remove();frame.remove();if(error)reject(error);else resolve(result)}function onMessage(event){if(event.data?.id!==id)return;if(event.data.ok)finish(null,event.data.result);else finish(new Error(event.data.error||'요청을 처리하지 못했습니다.'))}window.addEventListener('message',onMessage);document.body.appendChild(frame);document.body.appendChild(form);form.submit()})}
     const gas = (name, ...args) => new Promise((resolve,reject) => {if(window.google?.script?.run){google.script.run.withSuccessHandler(resolve).withFailureHandler(e=>reject(new Error(e.message||String(e))))[name](...args);return}remoteGas(name,args).then(resolve,reject)});
     function toast(msg){const t=$('#toast');t.textContent=msg;t.classList.remove('hide');setTimeout(()=>t.classList.add('hide'),3200)}
     function esc(x){return String(x??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
@@ -91,6 +91,7 @@
   </script>
 </body>
 </html>
+
 
 
 
