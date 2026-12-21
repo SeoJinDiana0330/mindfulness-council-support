@@ -59,4 +59,3 @@ function jsonResponse(data, status, request) {
     headers: { ...corsHeaders(request), "Content-Type": "application/json; charset=utf-8" }
   });
 }
-
