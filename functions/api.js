@@ -30,16 +30,6 @@ export async function onRequestPost({ request }) {
     if (!result || result.id !== id || typeof result.ok !== "boolean") {
       throw new Error("백엔드 응답을 확인하지 못했습니다.");
     }
-    if (method === "submitClaim" && result.ok) {
-      const claim = input.args?.[0];
-      const saved = await confirmClaimSaved(claim);
-      if (!saved) {
-        return jsonResponse({
-          ok: false,
-          error: "서버가 신청 접수를 받았지만 저장된 내역을 확인하지 못했습니다. 신청 내역에서 확인한 뒤, 없으면 다시 등록해 주세요."
-        }, 502, request);
-      }
-    }
     return jsonResponse(result, result.ok ? 200 : 400, request);
   } catch (error) {
     return jsonResponse({
