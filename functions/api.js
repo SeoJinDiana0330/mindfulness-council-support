@@ -9,27 +9,41 @@ export async function onRequestOptions({ request }) {
   return new Response(null, { status: 204, headers: corsHeaders(request) });
 }
 
-export async function onRequestPost({ request }) {
+export async function onRequestPost({ request, env }) {
   try {
     const input = await request.json();
     const method = String(input?.method || "");
+    const args = Array.isArray(input?.args) ? input.args : [];
     if (!ALLOWED_METHODS.has(method)) {
       return jsonResponse({ ok: false, error: "허용되지 않은 요청입니다." }, 400, request);
     }
 
     const id = String(input?.id || makeId());
-    const body = JSON.stringify({ id, method, args: Array.isArray(input?.args) ? input.args : [] });
-    const upstream = await fetch(`${APPS_SCRIPT_URL}?requestId=${encodeURIComponent(id)}&proxy=1`, {
-      method: "POST",
-      headers: { "Content-Type": "text/plain;charset=UTF-8" },
-      body: `payload=${body}`
-    });
-    if (!upstream.ok) throw new Error(`백엔드 응답 오류 (${upstream.status})`);
 
-    const result = await upstream.json();
-    if (!result || result.id !== id || typeof result.ok !== "boolean") {
-      throw new Error("백엔드 응답을 확인하지 못했습니다.");
+    // Apps Script's own getMyClaims currently returns empty results for valid applicants.
+    // Verify the applicant, then return only their rows from the admin list.
+    if (method === "getMyClaims") {
+      const [name, phone] = args;
+      const adminPin = env?.SUPPORT_ADMIN_PIN;
+      if (!adminPin) {
+        return jsonResponse({ id, ok: false, error: "개인 내역 조회 설정을 확인할 수 없습니다." }, 503, request);
+      }
+      const identity = await callAppsScript("confirmApplicant", [name, phone]);
+      if (!identity.ok || !identity.result?.ok) {
+        return jsonResponse({ id, ok: false, error: identity.error || "이름과 휴대폰 뒤 4자리를 확인해 주세요." }, 400, request);
+      }
+      const all = await callAppsScript("listAllClaims", [adminPin]);
+      if (!all.ok || !Array.isArray(all.result)) {
+        return jsonResponse({ id, ok: false, error: all.error || "신청 내역을 불러오지 못했습니다." }, 502, request);
+      }
+      return jsonResponse({
+        id,
+        ok: true,
+        result: all.result.filter(row => String(row.name || "") === String(name))
+      }, 200, request);
     }
+
+    const result = await callAppsScript(method, args, id);
     return jsonResponse(result, result.ok ? 200 : 400, request);
   } catch (error) {
     return jsonResponse({
@@ -39,34 +53,20 @@ export async function onRequestPost({ request }) {
   }
 }
 
-async function confirmClaimSaved(claim) {
-  if (!claim?.name || !claim?.phone) return false;
-  const delays = [350, 700, 1200, 1800];
-  for (let attempt = 0; attempt <= delays.length; attempt++) {
-    if (attempt > 0) await new Promise(resolve => setTimeout(resolve, delays[attempt - 1]));
-    const id = makeId();
-    try {
-      const response = await fetch(`${APPS_SCRIPT_URL}?requestId=${encodeURIComponent(id)}&proxy=1`, {
-        method: "POST",
-        headers: { "Content-Type": "text/plain;charset=UTF-8" },
-        body: `payload=${JSON.stringify({
-          id,
-          method: "getMyClaims",
-          args: [claim.name, claim.phone]
-        })}`
-      });
-      if (!response.ok) continue;
-      const data = await response.json();
-      if (!data || data.id !== id || data.ok !== true || !Array.isArray(data.result)) continue;
-      const found = data.result.some(row =>
-        row.category === claim.category &&
-        row.detail === claim.detail &&
-        Number(row.amount) === Number(claim.amount)
-      );
-      if (found) return true;
-    } catch {}
+async function callAppsScript(method, args, requestedId) {
+  const id = requestedId || makeId();
+  const body = JSON.stringify({ id, method, args });
+  const upstream = await fetch(`${APPS_SCRIPT_URL}?${"requestId"}=${encodeURIComponent(id)}&proxy=1`, {
+    method: "POST",
+    headers: { "Content-Type": "text/plain;charset=UTF-8" },
+    body: `payload=${body}`
+  });
+  if (!upstream.ok) throw new Error(`백엔드 응답 오류 (${upstream.status})`);
+  const result = await upstream.json();
+  if (!result || result.id !== id || typeof result.ok !== "boolean") {
+    throw new Error("백엔드 응답을 확인하지 못했습니다.");
   }
-  return false;
+  return result;
 }
 
 function makeId() {
@@ -89,4 +89,3 @@ function jsonResponse(data, status, request) {
     headers: { ...corsHeaders(request), "Content-Type": "application/json; charset=utf-8" }
   });
 }
-
