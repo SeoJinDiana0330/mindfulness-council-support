@@ -173,7 +173,7 @@
     async function openKakaoBankWithAmount(amount){
       if(!IS_ANDROID){toast('안드로이드 기기에서 이용해 주세요.');return}
       const value=String(Math.round(Number(amount)));
-      if(!/^\\d+$/.test(value)||Number(value)<=0){toast('최종 지급액을 먼저 확인해 주세요.');return}
+      if(!/^\d+$/.test(value)||Number(value)<=0){toast('최종 지급액을 먼저 확인해 주세요.');return}
       let copied=false;
       try{if(navigator.clipboard?.writeText){await navigator.clipboard.writeText(value);copied=true}}catch{}
       if(!copied){const field=document.createElement('textarea');field.value=value;field.setAttribute('readonly','');field.style.position='fixed';field.style.opacity='0';document.body.appendChild(field);field.select();try{copied=document.execCommand('copy')}catch{}field.remove()}
