@@ -173,13 +173,16 @@
     async function openKakaoBankWithAmount(amount){
       if(!IS_ANDROID){toast('안드로이드 기기에서 이용해 주세요.');return}
       const value=String(Math.round(Number(amount)));
-      if(!/^\d+$/.test(value)||Number(value)<=0){toast('최종 지급액을 먼저 확인해 주세요.');return}
+      if(!/^\\d+$/.test(value)||Number(value)<=0){toast('최종 지급액을 먼저 확인해 주세요.');return}
       let copied=false;
       try{if(navigator.clipboard?.writeText){await navigator.clipboard.writeText(value);copied=true}}catch{}
       if(!copied){const field=document.createElement('textarea');field.value=value;field.setAttribute('readonly','');field.style.position='fixed';field.style.opacity='0';document.body.appendChild(field);field.select();try{copied=document.execCommand('copy')}catch{}field.remove()}
-      if(!copied)toast('금액 복사에 실패했어요. 카카오뱅크를 열게요.');
-      const fallback=encodeURIComponent('https://play.google.com/store/apps/details?id=com.kakaobank.channel');
-      location.href=`intent://#Intent;action=android.intent.action.MAIN;category=android.intent.category.LAUNCHER;package=com.kakaobank.channel;S.browser_fallback_url=${fallback};end`;
+      if(!copied)toast('금액 복사에 실패했어요. 카카오뱅크를 여는 중이에요.');
+      let appOpened=false;
+      const detectApp=()=>{if(document.hidden)appOpened=true};
+      document.addEventListener('visibilitychange',detectApp,{once:true});
+      location.href='kakaobank://';
+      setTimeout(()=>{document.removeEventListener('visibilitychange',detectApp);if(!appOpened&&!document.hidden)location.href='https://play.google.com/store/apps/details?id=com.kakaobank.channel'},1600);
     }
     function renderPublicTable(rows){
       if(!rows.length)return '<div class="empty">아직 입금 완료된 내역이 없습니다.</div>';
