@@ -55,24 +55,9 @@ export async function onRequestPost({ request, env, waitUntil }) {
     }
 
     if (method === "getMyClaims") {
-      const [name, phone] = args;
-      const adminPin = env?.SUPPORT_ADMIN_PIN;
-      if (!adminPin) {
-        return jsonResponse({ id, ok: false, error: "개인 내역 조회 설정을 확인할 수 없습니다." }, 503, request);
-      }
-      const identity = await callAppsScript("confirmApplicant", [name, phone]);
-      if (!identity.ok || !identity.result?.ok) {
-        return jsonResponse({ id, ok: false, error: identity.error || "이름과 휴대폰 뒤 4자리를 확인해 주세요." }, 400, request);
-      }
-      const all = await callAppsScript("listAllClaims", [adminPin]);
-      if (!all.ok || !Array.isArray(all.result)) {
-        return jsonResponse({ id, ok: false, error: all.error || "신청 내역을 불러오지 못했습니다." }, 502, request);
-      }
-      return jsonResponse({
-        id,
-        ok: true,
-        result: all.result.filter(row => String(row.name || "") === String(name))
-      }, 200, request);
+      const suffix = String(args.length > 1 ? args[1] : args[0] ?? "").trim();
+      const result = await callAppsScript("getMyClaims", [suffix], id);
+      return jsonResponse(result, result.ok ? 200 : 400, request);
     }
 
     const result = await callAppsScript(method, args, id);
