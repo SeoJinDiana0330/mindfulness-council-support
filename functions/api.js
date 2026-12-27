@@ -209,7 +209,7 @@ async function cachedApplicant(suffix, env, waitUntil, id) {
   } catch { key = undefined; }
   const response = await callAppsScript("confirmApplicant", [value], id);
   if (key && response.ok && response.result?.ok && response.result?.name) {
-    const save = env.PUSH_STORE.put(key, JSON.stringify(response.result), { expirationTtl: 60 }).catch(() => {});
+    const save = env.PUSH_STORE.put(key, JSON.stringify(response.result), { expirationTtl: 300 }).catch(() => {});
     if (typeof waitUntil === "function") waitUntil(save);
     else await save;
   }
