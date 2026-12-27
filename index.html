@@ -203,8 +203,17 @@
           let appOpened=false;
           const detectApp=()=>{if(document.hidden)appOpened=true};
           document.addEventListener('visibilitychange',detectApp,{once:true});
-          location.href='kakaobank://';
-          setTimeout(()=>{document.removeEventListener('visibilitychange',detectApp);if(!appOpened&&!document.hidden)toast('카카오뱅크 앱을 직접 열어 복사한 계좌번호를 붙여넣어 주세요.')},1600);
+          const intent='intent://#Intent;action=android.intent.action.MAIN;category=android.intent.category.LAUNCHER;package=com.kakaobank.channel;end';
+          location.href=intent;
+          setTimeout(()=>{
+            document.removeEventListener('visibilitychange',detectApp);
+            if(!appOpened&&!document.hidden){
+              const parent=button.parentElement;
+              parent.querySelector('.bank-retry')?.remove();
+              const link=document.createElement('a');link.className='bank-retry secondary';link.href=intent;link.textContent='카카오뱅크 다시 열기';parent.appendChild(link);
+              toast('계좌번호를 복사했어요. 카카오뱅크 다시 열기를 눌러 주세요.');
+            }
+          },1600);
         }
       }catch(error){toast(error.message||'비공개 계좌를 불러오지 못했습니다.')}
       finally{button.disabled=false}
