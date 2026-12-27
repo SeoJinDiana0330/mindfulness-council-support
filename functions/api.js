@@ -2,7 +2,7 @@ const APPS_SCRIPT_URL = "https://script.google.com/macros/s/AKfycbwerFCUN3cZAX8h
 const ALLOWED_METHODS = new Set([
   "getAppConfig", "confirmApplicant", "submitClaim", "getMyClaims",
   "getPublicPaidClaims", "listAllClaims", "markPaid", "getReceiptData", "deleteClaim", "submitDeposit",
-  "listDeposits", "deleteDeposit", "getPushPublicKey", "savePushSubscription"
+  "listDeposits", "deleteDeposit", "getPrivateBankAccount", "getPushPublicKey", "savePushSubscription"
 ]);
 
 export async function onRequestOptions({ request }) {
@@ -19,6 +19,10 @@ export async function onRequestPost({ request, env }) {
     }
 
     const id = String(input?.id || makeId());
+
+    if (method === "getPrivateBankAccount" && !isAdminPin(args[0], env)) {
+      return jsonResponse({ id, ok: false, error: "관리자 PIN을 확인해 주세요." }, 403, request);
+    }
 
     if (method === "getPushPublicKey") {
       if (!isAdminPin(args[0], env)) return jsonResponse({ id, ok: false, error: "관리자 PIN을 확인해 주세요." }, 403, request);
