@@ -96,6 +96,8 @@
   <script src="https://t1.kakaocdn.net/kakao_js_sdk/2.8.1/kakao.min.js" crossorigin="anonymous"></script>
   <script>
     const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)];
+    // 계좌 이전 완료 후 구버전 브라우저의 계좌 사본을 제거합니다.
+    try { localStorage.removeItem('council-support-bank-accounts-v1'); } catch {}
     const IS_ANDROID=/Android/i.test(navigator.userAgent);
     const KAKAO_JS_KEY = "af3525f1859c1496c95983b7b86f9d24";
     if(window.Kakao && !window.Kakao.isInitialized()) window.Kakao.init(KAKAO_JS_KEY);
