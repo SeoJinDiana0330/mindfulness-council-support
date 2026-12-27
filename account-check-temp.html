@@ -1,8 +1,0 @@
-<!doctype html><html lang="ko"><meta charset="utf-8"><title>계좌 연결 점검</title><h1>관리자 계좌 연결 점검</h1><form><label>관리자 PIN <input type="password" inputmode="numeric" required></label><button>점검</button></form><p role="status"></p><script>
-document.querySelector('form').onsubmit=async e=>{
- e.preventDefault();const pin=document.querySelector('input').value,out=document.querySelector('[role=status]');out.textContent='점검 중';
- const names=['김수완','박수영','신훈종','진우수','최민서','한서진','허진명'];let passed=0,errors=[];
- for(const name of names){try{const r=await fetch('/api',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({method:'getPrivateBankAccount',args:[pin,name]})});const data=await r.json();if(r.ok&&data.ok&&data.result?.bank&&data.result?.account)passed++;else errors.push(data.error||'응답 확인 실패')}catch{errors.push('연결 실패')}}
- out.textContent='연결 확인 '+passed+'/7'+(errors.length?' · '+[...new Set(errors)].join(', '):'');document.querySelector('input').value='';
-};
-</script></html>
