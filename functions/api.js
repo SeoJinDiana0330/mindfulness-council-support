@@ -2,14 +2,14 @@ const APPS_SCRIPT_URL = "https://script.google.com/macros/s/AKfycbwerFCUN3cZAX8h
 const ALLOWED_METHODS = new Set([
   "getAppConfig", "confirmApplicant", "submitClaim", "getMyClaims",
   "getPublicPaidClaims", "listAllClaims", "markPaid", "getReceiptData", "deleteClaim", "submitDeposit",
-  "listDeposits", "deleteDeposit", "getPrivateBankAccount", "getPushPublicKey", "savePushSubscription"
+  "listDeposits", "deleteDeposit", "getAdminDashboard", "getPrivateBankAccount", "getPushPublicKey", "savePushSubscription"
 ]);
 
 export async function onRequestOptions({ request }) {
   return new Response(null, { status: 204, headers: corsHeaders(request) });
 }
 
-export async function onRequestPost({ request, env }) {
+export async function onRequestPost({ request, env, waitUntil }) {
   try {
     const input = await request.json();
     const method = String(input?.method || "");
@@ -45,6 +45,15 @@ export async function onRequestPost({ request, env }) {
 
     // Apps Script's own getMyClaims currently returns empty results for valid applicants.
     // Verify the applicant, then return only their rows from the admin list.
+    if (method === "getAdminDashboard" && !isAdminPin(args[0], env)) {
+      return jsonResponse({ id, ok: false, error: "관리자 PIN을 확인해 주세요." }, 403, request);
+    }
+
+    if (method === "confirmApplicant") {
+      const result = await cachedApplicant(args[0], env, waitUntil, id);
+      return jsonResponse(result, result.ok ? 200 : 400, request);
+    }
+
     if (method === "getMyClaims") {
       const [name, phone] = args;
       const adminPin = env?.SUPPORT_ADMIN_PIN;
@@ -67,7 +76,11 @@ export async function onRequestPost({ request, env }) {
     }
 
     const result = await callAppsScript(method, args, id);
-    if (method === "submitClaim" && result.ok) await notifyAdminDevices(env);
+    if (method === "submitClaim" && result.ok) {
+      const notification = notifyAdminDevices(env);
+      if (typeof waitUntil === "function") waitUntil(notification);
+      else await notification;
+    }
     return jsonResponse(result, result.ok ? 200 : 400, request);
   } catch (error) {
     return jsonResponse({
@@ -194,4 +207,26 @@ function concatBytes(...arrays) {
   let offset = 0;
   for (const array of arrays) { result.set(array, offset); offset += array.length; }
   return result;
+}
+
+async function cachedApplicant(suffix, env, waitUntil, id) {
+  const value = String(suffix ?? "").trim();
+  if (!/^\d{4}$/.test(value) || !env?.PUSH_STORE || !env?.SUPPORT_ADMIN_PIN) {
+    return callAppsScript("confirmApplicant", [value], id);
+  }
+  let key;
+  try {
+    const secret = await crypto.subtle.importKey("raw", new TextEncoder().encode(String(env.SUPPORT_ADMIN_PIN)), { name: "HMAC", hash: "SHA-256" }, false, ["sign"]);
+    const signature = await crypto.subtle.sign("HMAC", secret, new TextEncoder().encode("applicant-v1:" + value));
+    key = "identity:v1:" + [...new Uint8Array(signature)].map(x => x.toString(16).padStart(2, "0")).join("");
+    const cached = await env.PUSH_STORE.get(key, "json");
+    if (cached?.ok && cached?.name) return { id, ok: true, result: cached };
+  } catch { key = undefined; }
+  const response = await callAppsScript("confirmApplicant", [value], id);
+  if (key && response.ok && response.result?.ok && response.result?.name) {
+    const save = env.PUSH_STORE.put(key, JSON.stringify(response.result), { expirationTtl: 60 }).catch(() => {});
+    if (typeof waitUntil === "function") waitUntil(save);
+    else await save;
+  }
+  return response;
 }
