@@ -1,7 +1,0 @@
-<!doctype html><html lang="ko"><meta charset="utf-8"><title>계좌 점검</title><form><label>관리자 PIN <input type="password" required></label><button>점검</button></form><p role="status"></p><script>
-document.querySelector('form').onsubmit=async e=>{e.preventDefault();const pin=document.querySelector('input').value,out=document.querySelector('[role=status]');out.textContent='점검 중';
-async function call(args){const r=await fetch('/api',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({method:'getPrivateBankAccount',args})});return {status:r.status,data:await r.json()}}
-let count=0;for(const name of ['김수완','박수영','신훈종','진우수','최민서','한서진','허진명']){try{const r=await call([pin,name,'bankOnly']);if(r.data.ok&&r.data.result?.bank&&!r.data.result?.account)count++}catch{}}
-let denied=false;try{const r=await call(['0000','김수완']);denied=!r.data.ok&&!r.data.result?.account&&r.status===403}catch{}
-out.textContent='은행명 조회 '+count+'/7 · 잘못된 PIN 차단 '+(denied?'성공':'실패');document.querySelector('input').value='';};
-</script></html>
