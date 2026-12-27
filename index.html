@@ -210,7 +210,7 @@
           let appOpened=false;
           const detectApp=()=>{if(document.hidden)appOpened=true};
           document.addEventListener('visibilitychange',detectApp,{once:true});
-          const intent='intent://#Intent;action=android.intent.action.MAIN;category=android.intent.category.LAUNCHER;package=com.kakaobank.channel;end';
+          const intent='kakaobank://';
           location.href=intent;
           setTimeout(()=>{
             document.removeEventListener('visibilitychange',detectApp);
